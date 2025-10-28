@@ -121,7 +121,9 @@ def monitor_ip(interval=3600):
 
         time.sleep(interval)
         
-def send_telegram(message):
+import math
+
+def send_telegram(message, max_retries=5, base_delay=2):
     if not bot_chat_id or not bot_token:
         raise ValueError("BOT_CHAT_ID or BOT_TOKEN is missing in environment variables.")
     
@@ -130,15 +132,24 @@ def send_telegram(message):
         "chat_id": bot_chat_id,
         "text": message
     }
-    
-    try:
-        response = requests.post(url, data=data, timeout=10)
-        if response.status_code == 200:
-            logging.info("Message sent successfully!")
-        else:
-            logging.info(f"Failed to send message: {response.text}")
-    except Exception as e:
-        logging.info(f"Error sending Telegram message: {e}")
+
+    for attempt in range(max_retries):
+        try:
+            response = requests.post(url, data=data, timeout=10)
+            if response.status_code == 200:
+                logging.info("Message sent successfully!")
+                return True
+            else:
+                logging.warning(f"Failed to send message: {response.text}")
+        except Exception as e:
+            logging.warning(f"Error sending Telegram message: {e}")
+
+        delay = base_delay * (2 ** attempt)
+        logging.info(f"Retrying in {delay}s (attempt {attempt + 1}/{max_retries})...")
+        time.sleep(delay)
+
+    logging.error("All retry attempts failed.")
+    return False
         
 def get_last_report_date():
     conexion = get_connection()
