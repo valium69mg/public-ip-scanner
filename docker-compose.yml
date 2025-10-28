@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  app:
+    container_name: app
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: public_ip_scanner:latest
+    networks:
+      - public_ip_scanner
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_USER: ${DB_PORT}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      BOT_TOKEN: ${BOT_TOKEN}
+      BOT_CHAT_ID: ${BOT_CHAT_ID}
+      INTERVAL: ${INTERVAL}
+      BACKOFF_INCREMENT: ${BACKOFF_INCREMENT}
+    restart: always
+    depends_on:
+      - mysql
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    networks:
+      - public_ip_scanner
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:
+
+networks:
+  public_ip_scanner:
